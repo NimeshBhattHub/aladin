@@ -1,0 +1,386 @@
+/* Aladin liquid glass. Loaded after onboarding.css (setup guide) and panel.css (settings panel) and only restyles
+   them: frosted, rounded glass over a slow aurora, lamp-gold accents, and eased spring motion in place of the LED
+   panel's stepped CRT and dither animations. Class names, keyframe names (crt-on, crt-off) and timings that the
+   scripts and the shell rely on are kept. glass-fx.js adds the aurora, the sliding nav pill, the pointer sheen and
+   the press ripple; without it everything still works, just without those touches. */
+
+:root {
+  /* Palette: midnight violet, lamp gold, a little genie teal. */
+  --bg: #0b0718;
+  --panel: rgba(255, 255, 255, 0.06);
+  --ink: #fbf7ff;
+  --ink-2: #d9d1ea;
+  --ink-3: #a99fc2;
+  --accent: #ffd36e;
+  --accent-hi: #ffe39f;
+  --accent-lo: #f0b84a;
+  --accent-ink: #2a1600;
+  --line: rgba(255, 255, 255, 0.10);
+  --line-hi: rgba(255, 255, 255, 0.20);
+  --line-hot: rgba(255, 255, 255, 0.36);
+  --danger: #ff9e8f;
+  --violet: #8f6bff;
+  --teal: #4fe3d2;
+
+  /* Motion: one easing for settling, one with a little overshoot for things that move into place. */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* Type: the system's own UI faces (SF Pro on a Mac, Segoe UI Variable on Windows), with the Arabic face first for
+     Arabic letters only (its unicode-range keeps it off Latin). Keys and commands stay monospaced. */
+  --display: "Aladin Arabic", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
+  --mono: "Aladin Arabic", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
+  --code: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+
+  /* The glass itself. */
+  --glass: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.07));
+  --glass-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.10));
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-blur: blur(22px) saturate(175%);
+  --glass-lift: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px -14px rgba(4, 0, 18, 0.75);
+  --gold-glass: linear-gradient(145deg, rgba(255, 211, 110, 0.26), rgba(255, 211, 110, 0.07) 60%, rgba(255, 170, 60, 0.14));
+  --gold-edge: rgba(255, 211, 110, 0.70);
+  --gold-glow: 0 0 0 1px rgba(255, 211, 110, 0.18), 0 10px 26px -10px rgba(255, 184, 64, 0.55);
+  --r: 14px;
+  --open: 420ms;
+}
+
+body { font-family: var(--mono); font-stretch: 100%; letter-spacing: 0; -webkit-font-smoothing: antialiased; }
+
+/* ---------- aurora: soft colour drifting behind the glass (glass-fx.js puts it in) ---------- */
+.aurora { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.aurora i {
+  position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; filter: blur(48px); opacity: 0.55;
+  will-change: transform; animation: aurora-drift 26s var(--ease) infinite alternate;
+}
+.aurora i:nth-child(1) { left: -18%; top: -22%; background: radial-gradient(closest-side, #7a4dff, transparent); }
+.aurora i:nth-child(2) { right: -24%; top: 10%; background: radial-gradient(closest-side, #ffbf47, transparent); opacity: 0.38; animation-duration: 31s; animation-delay: -9s; }
+.aurora i:nth-child(3) { left: 18%; bottom: -36%; background: radial-gradient(closest-side, #22c7b8, transparent); opacity: 0.32; animation-duration: 37s; animation-delay: -17s; }
+.aurora i:nth-child(4) { right: 10%; bottom: -10%; width: 40%; background: radial-gradient(closest-side, #ff6fb1, transparent); opacity: 0.22; animation-duration: 43s; animation-delay: -5s; }
+@keyframes aurora-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(12%, 8%, 0) scale(1.12); }
+  100% { transform: translate3d(-8%, 14%, 0) scale(0.94); }
+}
+/* A fine grain over it, so the gradients never band. */
+.aurora::after {
+  content: ""; position: absolute; inset: 0; opacity: 0.06; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- the glass frame (every .px: tiles, buttons, fields, keys, rows) ---------- */
+.px {
+  clip-path: none; border-radius: var(--r);
+  background: var(--glass); border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-lift);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  transition: background .35s var(--ease), border-color .35s var(--ease), box-shadow .35s var(--ease), transform .45s var(--spring), color .25s var(--ease), opacity .25s var(--ease);
+}
+/* ::before is now the sheen: a soft light that follows the pointer (--mx, --my from glass-fx.js). */
+.px::before {
+  inset: 0; border-radius: inherit; z-index: -1; opacity: 0; box-shadow: none;
+  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.20), transparent 62%);
+  transition: opacity .4s var(--ease);
+}
+.px:hover::before { opacity: 1; }
+.px:hover { border-color: rgba(255, 255, 255, 0.26); }
+/* Keyboard focus: a gold ring outside the glass (clip-path is gone, so a real ring works again). */
+.px:focus-visible, .px:has(:focus-visible) { --bw: 1px; border-color: var(--gold-edge); box-shadow: var(--glass-lift), 0 0 0 3px rgba(255, 211, 110, 0.35); }
+.px:focus-visible::before, .px:has(:focus-visible)::before { box-shadow: none; }
+
+/* The press ripple (glass-fx.js). */
+.gfx-ripple {
+  position: absolute; z-index: -1; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  animation: gfx-ripple .65s var(--ease) forwards;
+}
+@keyframes gfx-ripple { from { transform: scale(0); opacity: 0.8; } to { transform: scale(var(--rs, 30)); opacity: 0; } }
+.btn, .chord, .prov, .looktile, .navi, .switch { overflow: hidden; }
+
+/* ---------- LEDs become soft lights ---------- */
+.led { border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.led.on { background: var(--accent); box-shadow: 0 0 8px rgba(255, 211, 110, 0.9), 0 0 18px rgba(255, 190, 70, 0.4); }
+.led.busy { background: var(--accent); animation: glass-pulse 1.4s ease-in-out infinite; }
+@keyframes led-blink { 50% { opacity: 0.35; } }
+@keyframes glass-pulse { 0%, 100% { opacity: 1; box-shadow: 0 0 10px rgba(255, 211, 110, 0.9); } 50% { opacity: 0.45; box-shadow: 0 0 2px rgba(255, 211, 110, 0.3); } }
+.glyph { filter: drop-shadow(0 0 5px rgba(255, 211, 110, 0.6)); }
+
+/* ---------- buttons ---------- */
+.btn {
+  font: 600 13px/1.2 var(--mono); letter-spacing: 0.005em; text-transform: none; border-radius: 12px; color: var(--ink);
+}
+.btn:active:not(:disabled), .chord:active, .prov:active:not(:disabled), .looktile:active { transform: scale(0.965); transition-duration: .12s; }
+.btn.primary {
+  background: linear-gradient(180deg, #ffe7a8 0%, #ffd06a 45%, #f2ad3a 100%); border-color: rgba(255, 236, 190, 0.9);
+  color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 6px rgba(160, 90, 0, 0.25), 0 10px 26px -10px rgba(255, 176, 50, 0.75);
+}
+.btn.primary::before { background: radial-gradient(140px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.55), transparent 60%); }
+.btn.primary:hover { transform: translateY(-1px); filter: brightness(1.04); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -2px 6px rgba(160, 90, 0, 0.25), 0 14px 30px -10px rgba(255, 176, 50, 0.85); }
+.btn.primary:disabled { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.12); color: var(--ink-3); box-shadow: none; transform: none; filter: none; }
+.btn.ghost:hover { background: var(--glass-hover); transform: translateY(-1px); }
+.btn.ghost:disabled { color: var(--ink-3); opacity: 0.6; transform: none; }
+.btn.text { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.link { font: 600 12.5px/1.25 var(--mono); color: var(--accent); }
+.link.danger { color: var(--danger); }
+.btn.text:focus-visible, .link:focus-visible { outline: 2px solid rgba(255, 211, 110, 0.7); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- switches: a pill and a gliding knob ---------- */
+.switch { width: 46px; height: 28px; border-radius: 999px; background: rgba(255, 255, 255, 0.10); }
+.switch::after {
+  top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #d9d1ea); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  transition: transform .45s var(--spring), background .3s var(--ease), box-shadow .3s var(--ease);
+}
+.switch[aria-checked="true"] { background: linear-gradient(90deg, rgba(255, 199, 90, 0.85), rgba(255, 220, 140, 0.95)); border-color: rgba(255, 230, 170, 0.9); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); background: linear-gradient(180deg, #ffffff, #fff4dc); box-shadow: 0 2px 8px rgba(120, 60, 0, 0.45); }
+
+/* ---------- choices: chords, look tiles, providers, rows ---------- */
+.chord, .prov, .looktile { border-radius: 14px; }
+.chord:hover, .prov:hover:not(:disabled), .looktile:hover { background: var(--glass-hover); transform: translateY(-1px); }
+.chord[aria-checked="true"], .looktile[aria-checked="true"], .prov.on, .prov.busy,
+.prov[aria-pressed="true"], .prov[aria-checked="true"], .prov[aria-expanded="true"] {
+  background: var(--gold-glass); border-color: var(--gold-edge); box-shadow: var(--glass-lift), var(--gold-glow); color: var(--accent);
+}
+.chord[aria-checked="true"] .cap { border-color: var(--gold-edge); color: var(--accent); }
+.prov { font: 650 14px/1.25 var(--mono); }
+.prov small { font: 500 11.5px/1.35 var(--mono); }
+.row { border-radius: 14px; }
+.row.granted { border-color: rgba(255, 211, 110, 0.45); }
+.looktile .name { font: 650 11px/1.25 var(--mono); letter-spacing: 0.04em; }
+
+/* Keycaps: little glass keys, monospaced. */
+.cap {
+  --bw: 1px; border-radius: 8px; font: 600 12.5px/1 var(--code);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 10px -4px rgba(0, 0, 0, 0.5);
+}
+.pen-keys .cap { transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+.pen-keys.down .cap { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 rgba(0, 0, 0, 0); border-color: var(--gold-edge); color: var(--accent); filter: drop-shadow(0 0 6px rgba(255, 211, 110, 0.5)); }
+
+/* Fields and dropdowns: recessed glass, a gold ring when focused. */
+.field { border-radius: 11px; background: rgba(6, 2, 18, 0.35); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.03); }
+.field:has(:focus-visible), .field:focus-within { border-color: var(--gold-edge); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(255, 211, 110, 0.25); }
+input, select { font-family: var(--mono); font-stretch: 100%; }
+select, .body select {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23d9d1ea' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+select option, .body select option { background: #1a1230; color: var(--ink); }
+.setting > span small.cmd, .bind-cmd { font-family: var(--code); }
+
+/* Scrollbars: thin and round. */
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); background-clip: content-box; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.30); }
+::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
+
+/* Things that opened in place glide rather than pop. */
+.appear { animation: reveal-in .34s var(--ease) both; }
+.vanish { animation: reveal-out .2s var(--ease) both; }
+@keyframes reveal-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+@keyframes reveal-out { to { opacity: 0; transform: translateY(-4px) scale(.99); } }
+
+/* =====================================================================================================
+   Setup guide (onboarding)
+   ===================================================================================================== */
+body:has(> .shell) {
+  background: radial-gradient(120% 80% at 20% 10%, #1d1240 0%, #0b0718 60%), #0b0718;
+}
+body:has(> .shell) > .aurora { position: fixed; border-radius: 0; }
+.shell { position: relative; z-index: 1; }
+.panel { padding-top: 40px; }
+h1 {
+  font: 750 32px/1.1 var(--display); letter-spacing: -0.02em;
+  background: linear-gradient(100deg, #ffffff 0%, #fff1cc 45%, #ffd36e 75%, #d2b6ff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+}
+h2 { font: 650 14px/1.35 var(--mono); }
+.lead { font-size: 13.5px; line-height: 1.55; }
+.keyrow { padding: 16px 18px; border-radius: 18px; }
+.kline + .kline { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.kline p, .row p, .keyrow-head p, .note, .tip { font-size: 12px; }
+/* The pad the orb stands on: a warm glow instead of a dashed ring. */
+.pad { border: 0; background: radial-gradient(closest-side, rgba(255, 200, 100, 0.35), rgba(143, 107, 255, 0.12) 60%, transparent); filter: blur(2px); animation: pad-breathe 5s ease-in-out infinite; }
+@keyframes pad-breathe { 50% { transform: scale(1.08); opacity: 0.75; } }
+
+/* Steps: the bar's current step stretches into a lit pill; done steps stay softly lit. */
+.progress { gap: 6px; }
+.progress li { height: 6px; width: 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); transition: width .5s var(--spring), background .4s var(--ease), box-shadow .4s var(--ease); }
+.progress li.done { background: rgba(255, 211, 110, 0.55); }
+.progress li[aria-current="step"] { width: 40px; background: linear-gradient(90deg, #ffe39f, #ffbe4a); box-shadow: 0 0 12px rgba(255, 196, 80, 0.7); }
+/* Each step rises into place. */
+.step { animation: glass-step .55s var(--ease) both; }
+@keyframes step-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes glass-step { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: none; } }
+.dl i { border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.dl i.on { background: var(--accent); box-shadow: 0 0 8px rgba(255, 211, 110, 0.6); }
+.meter i { border-radius: 2px; background: linear-gradient(180deg, #ffe39f, #f0b84a); transition: height .12s var(--ease); }
+.status { font: 650 11.5px/1.2 var(--mono); letter-spacing: 0.04em; }
+.waiting, .count { font-family: var(--mono); letter-spacing: 0.04em; }
+.summon.recording .caps { font-family: var(--mono); animation: glass-pulse 1.4s ease-in-out infinite; }
+.menubar { border-radius: 12px; }
+.mb-item { border-radius: 3px; background: rgba(255, 255, 255, 0.18); }
+.mb-me { border-radius: 7px; background: rgba(255, 211, 110, 0.16); filter: drop-shadow(0 0 4px rgba(255, 211, 110, 0.8)); animation: mb-glow 2s ease-in-out infinite; }
+@keyframes ping { 50% { background: rgba(255, 211, 110, 0.34); } }
+@keyframes mb-glow { 50% { background: rgba(255, 211, 110, 0.36); transform: scale(1.06); } }
+.mb-clock, .mb-more { font-family: var(--mono); }
+/* Words of a chat turn settle in softly. */
+.chat-w.in { animation: glass-word .5s var(--ease) both; }
+@keyframes glass-word { from { opacity: 0; filter: blur(4px); transform: translateY(3px); } to { opacity: 1; filter: none; transform: none; } }
+#chat-q.stale { transition: opacity .3s var(--ease); }
+#step-chat h1 { font-size: 24px; }
+/* The orb's speech: a glass bubble. */
+.quip {
+  border-radius: 16px; padding: 8px 14px 9px; color: #fff6de; text-transform: none; text-shadow: none;
+  font: 650 14px/1.3 var(--display); letter-spacing: 0;
+  background: linear-gradient(145deg, rgba(255, 220, 140, 0.30), rgba(143, 107, 255, 0.20)); border: 1px solid rgba(255, 230, 170, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 26px -10px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -100%) scale(.8) translateY(6px); transition: opacity .3s var(--ease), transform .5s var(--spring);
+}
+.quip.on { transform: translate(-50%, -100%) scale(1); }
+.quip-tail { width: 12px; height: 7px; margin-left: -6px; background: rgba(255, 230, 170, 0.55); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.recap dd { color: var(--ink-2); }
+
+/* =====================================================================================================
+   Settings panel
+   ===================================================================================================== */
+.frame {
+  position: relative; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(160deg, rgba(30, 18, 64, 0.94), rgba(12, 8, 26, 0.96) 55%, rgba(20, 12, 40, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.frame > :not(.aurora) { position: relative; z-index: 1; }
+.frame > .tip { position: fixed; z-index: 20; }
+
+/* Opening: it floats up out of the icon and settles, with a touch of spring. Closing: a quick fade and shrink
+   (the shell waits --shut, 150 ms, before hiding the window, so that one stays short). */
+.frame.opening { animation: crt-on var(--open) var(--ease) both; }
+.frame.shutting { animation: crt-off var(--shut) cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes crt-on {
+  0% { opacity: 0; transform: translateY(-10px) scale(.94); }
+  60% { opacity: 1; transform: translateY(1px) scale(1.006); }
+  100% { opacity: 1; transform: none; }
+}
+.frame.from-bottom.opening { animation-name: crt-on-up; }
+@keyframes crt-on-up {
+  0% { opacity: 0; transform: translateY(10px) scale(.94); }
+  60% { opacity: 1; transform: translateY(-1px) scale(1.006); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes crt-off {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px) scale(.965); }
+}
+
+/* Rows rise into place one after another (--i, set by panel.js), all within the 600 ms the page allows. */
+.pane.enter > *, .pane.enter .list > li { animation: glass-rise .38s var(--ease) both; animation-delay: calc(var(--i, 0) * 22ms); }
+@keyframes glass-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* A row being taken away slides off and fades (panel.js waits 190 ms). */
+.list > li.leaving { animation: glass-leave .19s var(--ease) both; }
+@keyframes glass-leave { to { opacity: 0; transform: translateX(14px); filter: blur(2px); } }
+@keyframes dissolve-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes dissolve-out { to { opacity: 0; } }
+
+/* Header */
+.head { padding: 8px var(--gut) 8px 6px; }
+.avatar { background: radial-gradient(closest-side, rgba(255, 200, 100, 0.22), transparent) 50% 92% / 70% 26% no-repeat; }
+.who h1 {
+  font: 750 22px/1.1 var(--display); letter-spacing: -0.02em;
+  background: linear-gradient(100deg, #ffffff 0%, #fff1cc 40%, #ffd36e 70%, #d2b6ff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.ver { font: 500 11px/1.25 var(--code); color: var(--ink-3); padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
+.saying { font: 650 var(--t-body)/1.4 var(--display); letter-spacing: 0; }
+.saying.on { animation: glass-word .45s var(--ease) both; }
+.head-quit { font-size: 12px; }
+
+/* Sidebar and its sliding pill */
+.split { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.side { border-right: 1px solid rgba(255, 255, 255, 0.08); padding: 12px 10px var(--gut); }
+.side .nav { position: relative; gap: 3px; }
+.navi {
+  position: relative; z-index: 1; border-radius: 11px; border: 1px solid transparent; min-height: 34px;
+  font: 550 13px/1.25 var(--mono); color: var(--ink-2); background: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: color .3s var(--ease), background .3s var(--ease), transform .4s var(--spring);
+}
+.navi::before { display: none; }
+.navi:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); transform: translateX(2px); }
+.navi[aria-current="page"] { color: var(--accent); font-weight: 650; background: var(--gold-glass); border-color: rgba(255, 211, 110, 0.5); }
+/* With glass-fx.js the lit pill is one element that glides between pages instead. */
+.nav.has-pill .navi[aria-current="page"] { background: transparent; border-color: transparent; }
+.nav-pill {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 0; border-radius: 11px; pointer-events: none;
+  background: var(--gold-glass); border: 1px solid rgba(255, 211, 110, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 22px -10px rgba(255, 184, 64, 0.6);
+  transition: transform .55s var(--spring), height .4s var(--ease), opacity .3s var(--ease);
+}
+.navi .dot { border-radius: 50%; box-shadow: 0 0 8px rgba(255, 211, 110, 0.8); }
+.navi.ping { animation: glass-ping .6s var(--ease); }
+@keyframes glass-ping { 30% { filter: brightness(1.6); transform: translateX(3px); } }
+@keyframes navi-ping { 30% { filter: brightness(1.6); } }
+
+/* Tabs: a gold underline that eases across. */
+.tab { font: 650 13px/1.3 var(--mono); transition: color .3s var(--ease), box-shadow .4s var(--ease); }
+.ghead h2 { font: 650 var(--t-head)/1.3 var(--mono); }
+.sub { font: 650 10.5px/1.3 var(--mono); letter-spacing: 0.08em; }
+
+/* Lists */
+.item { border-bottom: 1px solid rgba(255, 255, 255, 0.07); border-radius: 0; transition: background .25s var(--ease); }
+.item:hover { background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), transparent); }
+.mark { border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
+.item.did .mark { background: var(--accent); box-shadow: 0 0 8px rgba(255, 211, 110, 0.6); }
+.item.bad .mark { background: var(--danger); box-shadow: 0 0 8px rgba(255, 140, 120, 0.5); }
+.item.ask .mark { background: none; border-color: var(--ink-3); border-radius: 1px; }
+.wn-title { font: 650 var(--t-body)/1.3 var(--mono); }
+.wn-kind { border-radius: 999px; padding: 2px 8px; font: 650 10px/1.3 var(--mono); }
+.wn-kind.k-new { background: linear-gradient(90deg, #ffe39f, #ffc251); color: var(--accent-ink); }
+.wn-kind.k-improved { background: rgba(143, 107, 255, 0.35); color: #efe8ff; }
+.wn-kind.k-fixed { background: rgba(79, 227, 210, 0.22); color: #d8fffa; }
+.wn-kind.k-removed { background: rgba(255, 255, 255, 0.1); }
+.item.wn.fresh { border-radius: 12px; background: var(--gold-glass); border-bottom-color: transparent; }
+.pfoot { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+/* The confirm-in-place buttons pulse once instead of blinking. */
+.arm > span { border-radius: 6px; transition: opacity .2s var(--ease); }
+.arm[aria-pressed="true"] > .yes { animation: arm-glow .9s var(--ease) 1; }
+@keyframes arm-blink { 50% { filter: brightness(1.25); } }
+@keyframes arm-glow { 30% { box-shadow: 0 0 0 4px rgba(255, 140, 120, 0.35); } }
+.ibtn > .yes { border-radius: 6px; }
+
+/* Effort slider: a round, glowing thumb on a soft track. */
+.effort-range::-webkit-slider-runnable-track {
+  border-radius: 999px; background: linear-gradient(to right, var(--accent) calc(var(--t) / 2 + (100% - var(--t)) * var(--p, 0)), rgba(255, 255, 255, 0.14) 0);
+}
+.effort-range::-webkit-slider-thumb {
+  width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #ffe39f); box-shadow: 0 0 0 3px rgba(255, 211, 110, 0.25), 0 2px 8px rgba(0, 0, 0, 0.4);
+  transition: transform .3s var(--spring);
+}
+.effort-range:active::-webkit-slider-thumb { transform: scale(1.18); }
+.effort-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #ffe39f; }
+.effort-range::-moz-range-track, .effort-range::-moz-range-progress { border-radius: 999px; }
+.effort { --t: 16px; }
+.effort-ticks { font: 500 var(--t-small)/1.2 var(--mono); }
+
+/* Tooltip and the note bar: floating glass. */
+.tip {
+  border-radius: 10px; background: rgba(24, 16, 48, 0.78); border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 30px -10px rgba(0, 0, 0, 0.7);
+}
+.tip.in { animation: glass-tip .28s var(--spring) both; }
+@keyframes glass-tip { from { opacity: 0; transform: translateY(4px) scale(.96); } to { opacity: 1; transform: none; } }
+.note { border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 211, 110, 0.08); animation: glass-rise .35s var(--ease) both; }
+
+/* Respect reduced motion: no drifting, rising or springing. */
+@media (prefers-reduced-motion: reduce) {
+  .aurora i, .pad, .mb-me, .led.busy, .summon.recording .caps { animation: none; }
+  .frame.opening, .frame.shutting, .pane.enter > *, .pane.enter .list > li, .list > li.leaving, .step, .chat-w.in,
+  .tip.in, .note, .saying.on, .gfx-ripple, .navi.ping, .appear, .vanish { animation: none; }
+  .px, .px::before, .navi, .nav-pill, .switch::after, .progress li, .quip { transition: none; }
+}
+
+/* Picking a look or a size: just the word on the glass chip, not a key inside a key. */
+#looks .cap, #sizes .cap, .picks .chord:not(:has(.caps > .cap + .cap)) .cap {
+  border: 0; background: none; box-shadow: none; font: 650 13px/1 var(--mono); min-width: 0; padding: 0 10px;
+}
+#looks .chord, #sizes .chord { padding: 6px 4px; }
