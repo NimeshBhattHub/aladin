@@ -117,4 +117,4 @@ Changes to this notice are made in this file on GitHub, so its history shows wha
 
 ## Questions
 
-[Open an issue](https://github.com/ALADIN-OWNER/aladin/issues).
+[Open an issue](https://github.com/NimeshBhattHub/aladin/issues).

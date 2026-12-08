@@ -1,13 +1,13 @@
 # Aladin one-line installer for Windows 10 and 11 (stock Windows PowerShell 5.1 and the built-in curl.exe).
 #
-#   curl.exe -fsSL https://raw.githubusercontent.com/ALADIN-OWNER/aladin/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
+#   curl.exe -fsSL https://raw.githubusercontent.com/NimeshBhattHub/aladin/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
 #
 # Downloads the latest release's installer, runs it silently (per user, no admin prompt) and opens Aladin.
 # Use curl.exe, not curl: in Windows PowerShell 5.1, curl is an alias for Invoke-WebRequest.
 #
 # Environment:
 #   JARVIS_VERSION   install that release (for example v0.2.0) instead of the latest
-#   JARVIS_REPO      GitHub owner/repo to download from (default ALADIN-OWNER/aladin)
+#   JARVIS_REPO      GitHub owner/repo to download from (default NimeshBhattHub/aladin)
 #   JARVIS_URL       exact installer URL to use instead
 #   JARVIS_NO_OPEN   set to 1 to install without starting Aladin
 #
@@ -21,7 +21,7 @@
 
   # Keep in step with the "Attach to a draft release" step in .github/workflows/release.yml.
   $name = 'Aladin-windows-x64-setup.exe'
-  $repo = if ($env:JARVIS_REPO) { $env:JARVIS_REPO } else { 'ALADIN-OWNER/aladin' }
+  $repo = if ($env:JARVIS_REPO) { $env:JARVIS_REPO } else { 'NimeshBhattHub/aladin' }
   $url = $env:JARVIS_URL
   if (-not $url) {
     if ($env:JARVIS_VERSION) { $url = "https://github.com/$repo/releases/download/$($env:JARVIS_VERSION)/$name" }

@@ -4,8 +4,8 @@ version = "0.3.0"
 edition = "2021"
 license = "AGPL-3.0-only"
 description = "Aladin: an AI desktop companion (based on Roamies)"
-repository = "https://github.com/ALADIN-OWNER/aladin"
-homepage = "https://github.com/ALADIN-OWNER/aladin"
+repository = "https://github.com/NimeshBhattHub/aladin"
+homepage = "https://github.com/NimeshBhattHub/aladin"
 
 [build-dependencies]
 tauri-build = { version = "=2.7.6", features = [] }

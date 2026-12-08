@@ -25,19 +25,19 @@
 macOS and Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ALADIN-OWNER/aladin/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/NimeshBhattHub/aladin/main/get.sh | bash
 ```
 
 Windows (PowerShell):
 
 ```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/ALADIN-OWNER/aladin/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
+curl.exe -fsSL https://raw.githubusercontent.com/NimeshBhattHub/aladin/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
 ```
 
 Build from source instead:
 
 ```bash
-git clone https://github.com/ALADIN-OWNER/aladin.git
+git clone https://github.com/NimeshBhattHub/aladin.git
 cd aladin/showcase/tauri
 (cd sidecar && npm ci && npm test)
 ./build.sh
@@ -141,6 +141,6 @@ Risky things start off. Defaults:
 - License: [AGPL-3.0](LICENSE). Share source if you ship changes
 - Other licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-<sub>Art by Ken Kai. Not affiliated with Marvel, Disney or Valve. [Takedown request](https://github.com/ALADIN-OWNER/aladin/issues)</sub>
+<sub>Art by Ken Kai. Not affiliated with Marvel, Disney or Valve. [Takedown request](https://github.com/NimeshBhattHub/aladin/issues)</sub>
 
 <p align="center"><sub>Aladin by Nimesh Bhatt · built on Jarvis by Eric Tech and Roamies by Ken Kai</sub></p>

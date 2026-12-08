@@ -71,7 +71,7 @@ const show = (v) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2));
 /** The report as text: a header, then each section ([title, text or object]) in order, all of it redacted. */
 export function buildReport({ now = new Date(), version = '0.0.0', sections = [] }, scrub = {}) {
   let out = `Aladin diagnostics\nMade ${now.toISOString()} by Aladin ${version}.\n`
-    + 'Send this file to the Aladin developer: attach it to a GitHub issue (github.com/ALADIN-OWNER/aladin/issues) or send it directly.\n'
+    + 'Send this file to the Aladin developer: attach it to a GitHub issue (github.com/NimeshBhattHub/aladin/issues) or send it directly.\n'
     + 'Keys, tokens, emails, your home folder and user name have been removed. Look it over before sending if you like.\n';
   for (const [title, body] of sections) {
     const text = body == null || body === '' ? '(none)' : show(body);
